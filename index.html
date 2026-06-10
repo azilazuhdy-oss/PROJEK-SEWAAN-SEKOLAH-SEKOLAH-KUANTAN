@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Projek Sewaan Sekolah Kuantan</title>
+    
+    <!-- Memuatkan Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Memuatkan Ikon Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Memuatkan Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .hide { display: none !important; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen p-4 md:p-8">
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="flex flex-col items-center justify-center min-h-[80vh]">
+        <i data-lucide="loader-2" class="w-12 h-12 text-blue-600 animate-spin mb-4"></i>
+        <h2 class="text-xl font-semibold text-slate-700">Sedang memuatkan data dari Google Sheets...</h2>
+    </div>
+
+    <!-- Error Screen -->
+    <div id="error-screen" class="hide flex flex-col items-center justify-center min-h-[80vh]">
+        <div class="bg-red-100 text-red-700 p-6 rounded-lg shadow-md max-w-md text-center">
+            <h2 class="text-xl font-bold mb-2">Ralat Pemuatan Data</h2>
+            <p id="error-message"></p>
+            <button onclick="fetchData()" class="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">Cuba Semula</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="main-content" class="hide">
+        
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-6 gap-4">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800 tracking-tight">
+                    PROJEK SEWAAN SEKOLAH-SEKOLAH KUANTAN
+                </h1>
+                <p class="text-slate-500 mt-1 text-sm flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4"></i> Dikemas kini terus dari hamparan Google
+                </p>
+            </div>
+            <button onclick="downloadExcel()" class="flex items-center gap-2 px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg shadow-sm transition-colors w-full md:w-auto justify-center">
+                <i data-lucide="download" class="w-5 h-5"></i>
+                Muat Turun Excel
+            </button>
+        </div>
+
+        <!-- Scorecards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Jumlah F1</p>
+                    <h2 id="score-f1" class="text-4xl font-extrabold text-blue-700">0</h2>
+                </div>
+                <div class="p-4 bg-blue-50 rounded-full text-blue-600">
+                    <i data-lucide="monitor" class="w-8 h-8"></i>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Jumlah F2</p>
+                    <h2 id="score-f2" class="text-4xl font-extrabold text-indigo-700">0</h2>
+                </div>
+                <div class="p-4 bg-indigo-50 rounded-full text-indigo-600">
+                    <i data-lucide="database" class="w-8 h-8"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Sekolah Terlibat</p>
+                    <h2 id="score-sekolah" class="text-4xl font-extrabold text-emerald-700">0</h2>
+                </div>
+                <div class="p-4 bg-emerald-50 rounded-full text-emerald-600">
+                    <i data-lucide="school" class="w-8 h-8"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Jumlah PDT</p>
+                    <h2 id="score-pdt" class="text-4xl font-extrabold text-amber-700">0</h2>
+                </div>
+                <div class="p-4 bg-amber-50 rounded-full text-amber-600">
+                    <i data-lucide="users" class="w-8 h-8"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Jumlah PDP</p>
+                    <h2 id="score-pdp" class="text-4xl font-extrabold text-purple-700">0</h2>
+                </div>
+                <div class="p-4 bg-purple-50 rounded-full text-purple-600">
+                    <i data-lucide="book-open" class="w-8 h-8"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Peranti Guru</p>
+                    <h2 id="score-peranti" class="text-4xl font-extrabold text-rose-700">0</h2>
+                </div>
+                <div class="p-4 bg-rose-50 rounded-full text-rose-600">
+                    <i data-lucide="laptop" class="w-8 h-8"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="filter" class="w-5 h-5 text-slate-500"></i> Tapisan Data
+                </h3>
+                <button onclick="resetFilters()" class="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1 font-medium">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> Set Semula
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Filter Sekolah -->
+                <div class="flex flex-col">
+                    <label class="text-xs font-semibold text-slate-500 uppercase mb-1">Sekolah</label>
+                    <select id="filter-sekolah" onchange="applyFilters()" class="px-3 py-2 border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm bg-white">
+                        <option value="">-- Semua Sekolah --</option>
+                    </select>
+                </div>
+                <!-- Filter PTIS -->
+                <div class="flex flex-col">
+                    <label class="text-xs font-semibold text-slate-500 uppercase mb-1">Nama PTIS Seliaan</label>
+                    <select id="filter-ptis" onchange="applyFilters()" class="px-3 py-2 border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm bg-white">
+                        <option value="">-- Semua Nama PTIS Seliaan --</option>
+                    </select>
+                </div>
+                <!-- Filter Guru -->
+                <div class="flex flex-col">
+                    <label class="text-xs font-semibold text-slate-500 uppercase mb-1">Guru Penyelaras ICT</label>
+                    <select id="filter-guru" onchange="applyFilters()" class="px-3 py-2 border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm bg-white">
+                        <option value="">-- Semua Guru Penyelaras ICT --</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
+                <h3 class="font-bold text-slate-800">Senarai Data</h3>
+                <span id="record-count" class="text-sm text-slate-500 font-medium">Memaparkan 0 rekod</span>
+            </div>
+            <div class="overflow-x-auto max-h-[600px]">
+                <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-100 sticky top-0 z-10 shadow-sm" id="table-head">
+                        <!-- Table headers will be injected here -->
+                    </thead>
+                    <tbody class="bg-white divide-y divide-slate-200" id="table-body">
+                        <!-- Table rows will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Pembolehubah Global
+        let allData = [];
+        let filteredData = [];
+        let headers = [];
+        let colKeys = {};
+
+        const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQjhLXAH-ftPcfMbWIvvDdHyMTkUGzhYmk2k4qtOiBUFXKRlgKMpw4e9mCY6B-wm6M_VCgyNxpx4_sS/pub?output=csv";
+
+        // Mula Papar Ikon secara statik
+        lucide.createIcons();
+
+        // Fungsi Pengekstrak CSV yang tahan lasak
+        function parseCSV(text) {
+            let p = '', row = [''], ret = [row], i = 0, r = 0, s = !0, l;
+            for (l of text) {
+                if ('"' === l) {
+                    if (s && l === p) row[i] += l;
+                    s = !s;
+                } else if (',' === l && s) l = row[++i] = '';
+                else if ('\n' === l && s) {
+                    if ('\r' === p) row[i] = row[i].slice(0, -1);
+                    row = ret[++r] = [l = '']; i = 0;
+                } else row[i] += l;
+                p = l;
+            }
+            
+            const headersList = ret[0].map(h => h.trim());
+            const dataList = [];
+            for (let j = 1; j < ret.length; j++) {
+                if (ret[j].length === 1 && ret[j][0] === '') continue; // langkau baris kosong
+                let obj = {};
+                for (let k = 0; k < headersList.length; k++) {
+                    obj[headersList[k]] = ret[j][k] ? ret[j][k].trim() : '';
+                }
+                dataList.push(obj);
+            }
+            return { headers: headersList, data: dataList };
+        }
+
+        // Fungsi pembantu untuk mencari nama kolum yang sepadan
+        function getColumnKey(headersList, hints) {
+            for (let hint of hints) {
+                const found = headersList.find(h => h.toUpperCase().includes(hint.toUpperCase()));
+                if (found) return found;
+            }
+            return null;
+        }
+
+        async function fetchData() {
+            document.getElementById('loading-screen').classList.remove('hide');
+            document.getElementById('error-screen').classList.add('hide');
+            document.getElementById('main-content').classList.add('hide');
+
+            try {
+                const response = await fetch(csvUrl);
+                if (!response.ok) throw new Error("Gagal memuat turun data.");
+                const text = await response.text();
+                
+                const parsed = parseCSV(text);
+                headers = parsed.headers;
+                allData = parsed.data;
+                filteredData = [...allData];
+
+                // Kenal pasti kolum utama
+                colKeys = {
+                    SEKOLAH: getColumnKey(headers, ['NAMASEKOLAH', 'SEKOLAH', 'NAMA SEKOLAH']),
+                    PDT: getColumnKey(headers, ['PDT']),
+                    PDP: getColumnKey(headers, ['PDP']),
+                    PERANTI_GURU: getColumnKey(headers, ['PERANTI GURU', 'PERANTI']),
+                    F1: getColumnKey(headers, ['F1', 'FASA 1']),
+                    F2: getColumnKey(headers, ['F2', 'FASA 2']),
+                    PTIS_SELIAAN: getColumnKey(headers, ['PTIS SELIAAN', 'PTIS', 'SELIAAN']),
+                    GURU_ICT: getColumnKey(headers, ['GURU', 'PENYELARAS', 'ICT'])
+                };
+
+                populateFilterOptions();
+                updateUI();
+
+                document.getElementById('loading-screen').classList.add('hide');
+                document.getElementById('main-content').classList.remove('hide');
+                
+                // Pastikan ikon di render pada kandungan baharu jika perlu
+                lucide.createIcons();
+
+            } catch (err) {
+                document.getElementById('loading-screen').classList.add('hide');
+                document.getElementById('error-screen').classList.remove('hide');
+                document.getElementById('error-message').innerText = err.message;
+            }
+        }
+
+        function populateFilterOptions() {
+            const populateDropdown = (selectId, colKey) => {
+                if (!colKey) return;
+                const select = document.getElementById(selectId);
+                const uniqueValues = [...new Set(allData.map(row => row[colKey]).filter(Boolean))].sort();
+                
+                // Simpan option pertama (default)
+                const firstOption = select.options[0].outerHTML;
+                select.innerHTML = firstOption + uniqueValues.map(val => `<option value="${val}">${val}</option>`).join('');
+            };
+
+            populateDropdown('filter-sekolah', colKeys.SEKOLAH);
+            populateDropdown('filter-ptis', colKeys.PTIS_SELIAAN);
+            populateDropdown('filter-guru', colKeys.GURU_ICT);
+        }
+
+        function applyFilters() {
+            const filterSekolah = document.getElementById('filter-sekolah').value;
+            const filterPtis = document.getElementById('filter-ptis').value;
+            const filterGuru = document.getElementById('filter-guru').value;
+
+            filteredData = allData.filter(row => {
+                return (!filterSekolah || row[colKeys.SEKOLAH] === filterSekolah) &&
+                       (!filterPtis || row[colKeys.PTIS_SELIAAN] === filterPtis) &&
+                       (!filterGuru || row[colKeys.GURU_ICT] === filterGuru);
+            });
+
+            updateUI();
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-sekolah').value = '';
+            document.getElementById('filter-ptis').value = '';
+            document.getElementById('filter-guru').value = '';
+            applyFilters();
+        }
+
+        function calculateTotal(key) {
+            if (!key) return 0;
+            let sum = 0;
+            let isNumeric = false;
+            
+            filteredData.forEach(row => {
+                const val = row[key];
+                const num = parseFloat(val);
+                if (!isNaN(num)) {
+                    sum += num;
+                    isNumeric = true;
+                }
+            });
+            
+            if (!isNumeric) {
+                return filteredData.filter(row => row[key] && row[key].trim() !== '').length;
+            }
+            return sum;
+        }
+
+        function calculateUnique(key) {
+            if (!key) return 0;
+            const uniqueValues = new Set(filteredData.map(row => row[key]).filter(v => v && v.toString().trim() !== ''));
+            return uniqueValues.size;
+        }
+
+        function updateUI() {
+            // Update Scorecards
+            document.getElementById('score-f1').innerText = calculateTotal(colKeys.F1).toLocaleString();
+            document.getElementById('score-f2').innerText = calculateTotal(colKeys.F2).toLocaleString();
+            document.getElementById('score-sekolah').innerText = calculateUnique(colKeys.SEKOLAH).toLocaleString();
+            document.getElementById('score-pdt').innerText = calculateUnique(colKeys.PDT).toLocaleString();
+            document.getElementById('score-pdp').innerText = calculateUnique(colKeys.PDP).toLocaleString();
+            document.getElementById('score-peranti').innerText = calculateTotal(colKeys.PERANTI_GURU).toLocaleString();
+
+            // Update Table Headers
+            const thead = document.getElementById('table-head');
+            thead.innerHTML = `<tr>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap">Bil</th>
+                ${headers.map(h => `<th class="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap">${h}</th>`).join('')}
+            </tr>`;
+
+            // Update Table Body
+            const tbody = document.getElementById('table-body');
+            document.getElementById('record-count').innerText = `Memaparkan ${filteredData.length} rekod`;
+            
+            if (filteredData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" class="px-6 py-12 text-center text-slate-500">Tiada rekod ditemui berdasarkan tapisan semasa.</td></tr>`;
+            } else {
+                tbody.innerHTML = filteredData.map((row, index) => `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">${index + 1}</td>
+                        ${headers.map(h => `<td class="px-6 py-4 whitespace-nowrap text-sm text-slate-800">${row[h] || '-'}</td>`).join('')}
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function downloadExcel() {
+            if (filteredData.length === 0) {
+                alert("Tiada data untuk dimuat turun.");
+                return;
+            }
+            
+            const headerStr = headers.map(h => `"${h}"`).join(',');
+            const rowsStr = filteredData.map(row => 
+                headers.map(h => `"${(row[h] || '').toString().replace(/"/g, '""')}"`).join(',')
+            ).join('\n');
+            
+            const csvContent = headerStr + '\n' + rowsStr;
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "Projek_Sewaan_Sekolah_Kuantan.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Mulakan proses memuat turun data apabila helaian bersedia
+        window.onload = fetchData;
+    </script>
+</body>
+</html>
